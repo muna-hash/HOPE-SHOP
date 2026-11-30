@@ -1,0 +1,45 @@
+import { z } from "zod";
+
+export const CLOTHING_CATEGORIES = [
+  "TOPS",
+  "BOTTOMS",
+  "DRESSES",
+  "OUTERWEAR",
+  "SHOES",
+  "ACCESSORIES",
+  "ACTIVEWEAR",
+  "TRADITIONAL",
+] as const;
+
+export const CLOTHING_CONDITIONS = [
+  "NEW_WITH_TAGS",
+  "NEW_WITHOUT_TAGS",
+  "GENTLY_USED",
+  "VINTAGE",
+  "FLAWED",
+] as const;
+
+export const createProductSchema = z.object({
+  title: z.string().trim().min(3, "Title must be at least 3 characters").max(120),
+  description: z.string().trim().min(10, "Add fit, fabric, or flaw details").max(2000),
+  price: z.coerce.number().positive("Price must be greater than 0"),
+  brand: z.string().trim().max(80).optional().or(z.literal("")),
+  category: z.enum(CLOTHING_CATEGORIES),
+  size: z.string().trim().min(1, "Size is required").max(30),
+  condition: z.enum(CLOTHING_CONDITIONS),
+  color: z.string().trim().max(40).optional().or(z.literal("")),
+  material: z.string().trim().max(80).optional().or(z.literal("")),
+  stock: z.coerce.number().int().min(1, "Stock must be at least 1").max(999),
+  images: z
+    .array(
+      z.object({
+        url: z.string().url(),
+        altText: z.string().max(120).optional(),
+        position: z.number().int().min(0),
+      })
+    )
+    .min(1, "Upload at least one photo")
+    .max(6, "Maximum 6 photos per listing"),
+});
+
+export type CreateProductInput = z.infer<typeof createProductSchema>;
