@@ -1,0 +1,64 @@
+src/
+├── middleware.ts                         # Route protection & role guards
+├── app/
+│   ├── layout.tsx                        # Root layout (fonts, theme, auth/toast providers)
+│   ├── globals.css
+│   │
+│   ├── (shop)/                           # Public storefront routes (no auth required)
+│   │   ├── page.tsx                      # Marketplace home & garment feed
+│   │   ├── products/
+│   │   │   └── [id]/page.tsx             # Garment detail, size/condition, seller info & reviews
+│   │   ├── sellers/
+│   │   │   └── [shopSlug]/page.tsx       # Public seller storefront & ratings
+│   │   └── search/page.tsx               # Filter by category, size, condition, price
+│   │
+│   ├── (auth)/                           # Sign-in / sign-up / role onboarding
+│   │   ├── sign-in/page.tsx
+│   │   ├── sign-up/page.tsx
+│   │   └── become-seller/page.tsx        # Upgrade a BUYER account to BOTH/SELLER
+│   │
+│   ├── (dashboard)/                      # Protected area (must be authenticated)
+│   │   ├── layout.tsx                    # Shared dashboard shell & role switcher (Buyer / Seller)
+│   │   │
+│   │   ├── buyer/                        # Protected for BUYER or BOTH roles
+│   │   │   ├── page.tsx                  # Buyer overview & recent orders
+│   │   │   ├── orders/
+│   │   │   │   ├── page.tsx              # Order history & live status
+│   │   │   │   └── [orderItemId]/page.tsx# Item tracking, confirm delivery & leave review
+│   │   │   ├── wishlist/page.tsx         # Saved outfits & price drop checks
+│   │   │   ├── size-profile/page.tsx     # Preferred top, waist, and shoe sizes
+│   │   │   └── addresses/page.tsx        # Saved shipping addresses
+│   │   │
+│   │   └── seller/                       # Protected for SELLER or BOTH roles
+│   │       ├── page.tsx                  # Seller KPIs: revenue, escrow pending, active listings
+│   │       ├── listings/
+│   │       │   ├── page.tsx              # Inventory table (stock, size, condition, active toggle)
+│   │       │   ├── new/page.tsx          # Create new clothing listing + multi-image upload
+│   │       │   └── [id]/edit/page.tsx    # Edit listing details or restock
+│   │       ├── orders/page.tsx           # Fulfillment queue: mark shipped, add tracking #
+│   │       ├── payouts/page.tsx          # Escrow ledger, available balance & withdrawals
+│   │       └── store-settings/page.tsx   # Shop name, bio, banner, return policy
+│   │
+│   └── api/                              # Route handlers & webhooks
+│       ├── webhooks/
+│       │   ├── auth/route.ts             # Sync new user to Prisma User table
+│       │   └── payments/route.ts         # Stripe / M-Pesa webhook -> PAID_ESCROW
+│       ├── products/route.ts             # GET filtered catalog, POST new listing (seller)
+│       ├── orders/
+│       │   ├── checkout/route.ts         # Create Order + OrderItems + pending Payouts
+│       │   └── [orderItemId]/
+│       │       ├── ship/route.ts         # Seller marks SHIPPED + trackingNumber
+│       │       └── confirm/route.ts      # Buyer confirms delivery -> COMPLETED + release Payout
+│       └── reviews/route.ts              # Submit verified review tied to orderItemId
+│
+├── components/
+│   ├── ui/                               # Existing shadcn/ui primitives
+│   ├── shop/                             # Product cards, filters, size badges, cart drawer
+│   ├── buyer/                            # Buyer-specific tables, address forms, size selector
+│   └── seller/                           # Listing form, image uploader, fulfillment actions
+│
+└── lib/
+    ├── prisma.ts                         # Singleton PrismaClient instance
+    ├── auth.ts                           # Session & role helper (e.g., requireRole(["SELLER", "BOTH"]))
+    ├── validators/                       # Zod schemas for listings, orders, reviews
+    └── formatters.ts                     # Currency, size labels, order status badges
