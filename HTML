@@ -1,0 +1,828 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HOPE-SHOP — Seller Dashboard</title>
+  <style>
+    :root {
+      --bg: #f6f7f9;
+      --surface: #ffffff;
+      --surface-subtle: #f1f3f6;
+      --text: #111827;
+      --muted: #6b7280;
+      --border: #e5e7eb;
+      --accent: #111827;
+      --accent-text: #ffffff;
+      --success-bg: #dcfce7;
+      --success-text: #166534;
+      --warn-bg: #fef3c7;
+      --warn-text: #92400e;
+      --info-bg: #e0f2fe;
+      --info-text: #075985;
+      --radius: 12px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+
+    .app-shell {
+      display: grid;
+      grid-template-columns: 240px 1fr;
+      min-height: 100vh;
+    }
+
+    /* Sidebar */
+    .sidebar {
+      background: var(--surface);
+      border-right: 1px solid var(--border);
+      padding: 20px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 8px;
+    }
+
+    .brand-title {
+      font-weight: 800;
+      font-size: 1.1rem;
+      letter-spacing: -0.02em;
+    }
+
+    .role-pill {
+      font-size: 0.7rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      background: var(--surface-subtle);
+      padding: 3px 8px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+    }
+
+    .nav-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .nav-btn {
+      width: 100%;
+      text-align: left;
+      background: transparent;
+      border: none;
+      padding: 10px 12px;
+      border-radius: 8px;
+      font-size: 0.9rem;
+      font-weight: 500;
+      color: var(--muted);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+
+    .nav-btn:hover {
+      background: var(--surface-subtle);
+      color: var(--text);
+    }
+
+    .nav-btn.active {
+      background: var(--accent);
+      color: var(--accent-text);
+    }
+
+    .badge-count {
+      font-size: 0.72rem;
+      padding: 1px 7px;
+      border-radius: 999px;
+      background: rgba(107, 114, 128, 0.16);
+    }
+
+    .nav-btn.active .badge-count {
+      background: rgba(255, 255, 255, 0.2);
+      color: #fff;
+    }
+
+    .shop-card {
+      margin-top: auto;
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      font-size: 0.82rem;
+    }
+
+    .shop-card strong {
+      display: block;
+      font-size: 0.9rem;
+      margin-bottom: 2px;
+    }
+
+    /* Main Content */
+    .main {
+      padding: 24px 28px;
+      max-width: 1200px;
+      width: 100%;
+      margin: 0 auto;
+    }
+
+    .topbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 24px;
+    }
+
+    .topbar h1 {
+      font-size: 1.5rem;
+      letter-spacing: -0.02em;
+    }
+
+    .topbar p {
+      color: var(--muted);
+      font-size: 0.88rem;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      border-radius: 8px;
+      padding: 9px 14px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+      border: 1px solid transparent;
+      transition: opacity 0.15s ease, background 0.15s ease;
+    }
+
+    .btn:hover {
+      opacity: 0.92;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: var(--accent-text);
+    }
+
+    .btn-secondary {
+      background: var(--surface);
+      color: var(--text);
+      border-color: var(--border);
+    }
+
+    .btn-sm {
+      padding: 6px 10px;
+      font-size: 0.78rem;
+    }
+
+    /* KPI Grid */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+    }
+
+    .kpi-label {
+      font-size: 0.8rem;
+      color: var(--muted);
+      font-weight: 500;
+    }
+
+    .kpi-value {
+      font-size: 1.55rem;
+      font-weight: 800;
+      margin: 4px 0;
+      letter-spacing: -0.02em;
+    }
+
+    .kpi-sub {
+      font-size: 0.76rem;
+      color: var(--muted);
+    }
+
+    /* Section & Toolbar */
+    .section-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .section-header h2 {
+      font-size: 1.05rem;
+    }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .input, .select, .textarea {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      border-radius: 8px;
+      padding: 8px 11px;
+      font-size: 0.85rem;
+      font-family: inherit;
+    }
+
+    .input:focus, .select:focus, .textarea:focus {
+      outline: 2px solid var(--accent);
+      outline-offset: -1px;
+    }
+
+    /* Table */
+    .table-wrap {
+      overflow-x: auto;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.86rem;
+    }
+
+    th, td {
+      text-align: left;
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: middle;
+    }
+
+    th {
+      background: var(--surface-subtle);
+      color: var(--muted);
+      font-size: 0.76rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      font-weight: 700;
+    }
+
+    tr:last-child td {
+      border-bottom: none;
+    }
+
+    .item-cell {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .item-thumb {
+      width: 40px;
+      height: 40px;
+      border-radius: 8px;
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      display: grid;
+      place-items: center;
+      font-size: 0.7rem;
+      font-weight: 700;
+      color: var(--muted);
+      flex-shrink: 0;
+    }
+
+    .pill {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.74rem;
+      font-weight: 600;
+    }
+
+    .pill-green { background: var(--success-bg); color: var(--success-text); }
+    .pill-amber { background: var(--warn-bg); color: var(--warn-text); }
+    .pill-blue { background: var(--info-bg); color: var(--info-text); }
+    .pill-gray { background: var(--surface-subtle); color: var(--muted); }
+
+    /* Tab Panels */
+    .tab-panel {
+      display: none;
+    }
+
+    .tab-panel.active {
+      display: block;
+    }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(17, 24, 39, 0.5);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 50;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal {
+      background: var(--surface);
+      border-radius: var(--radius);
+      border: 1px solid var(--border);
+      max-width: 520px;
+      width: 100%;
+      padding: 22px;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.16);
+    }
+
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 16px;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .form-group.full {
+      grid-column: 1 / -1;
+    }
+
+    .form-group label {
+      font-size: 0.78rem;
+      font-weight: 600;
+    }
+
+    .modal-footer {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      margin-top: 18px;
+    }
+
+    @media (max-width: 820px) {
+      .app-shell {
+        grid-template-columns: 1fr;
+      }
+      .sidebar {
+        border-right: none;
+        border-bottom: 1px solid var(--border);
+        gap: 12px;
+      }
+      .nav-list {
+        flex-direction: row;
+        overflow-x: auto;
+      }
+      .nav-btn {
+        white-space: nowrap;
+      }
+      .shop-card {
+        display: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Sidebar -->
+    <aside class="sidebar">
+      <div class="brand">
+        <span class="brand-title">HOPE-SHOP</span>
+        <span class="role-pill">Seller</span>
+      </div>
+
+      <ul class="nav-list">
+        <li>
+          <button class="nav-btn active" data-tab="overview">
+            <span>Overview</span>
+          </button>
+        </li>
+        <li>
+          <button class="nav-btn" data-tab="listings">
+            <span>Listings</span>
+            <span class="badge-count" id="listings-count">4</span>
+          </button>
+        </li>
+        <li>
+          <button class="nav-btn" data-tab="orders">
+            <span>Orders</span>
+            <span class="badge-count" id="orders-count">3</span>
+          </button>
+        </li>
+        <li>
+          <button class="nav-btn" data-tab="payouts">
+            <span>Payouts</span>
+          </button>
+        </li>
+      </ul>
+
+      <div class="shop-card">
+        <strong>Hope Thrift &amp; Couture</strong>
+        <span class="kpi-sub">Verified Seller · 4.9 ★ (48)</span>
+      </div>
+    </aside>
+
+    <!-- Main Area -->
+    <main class="main">
+      <div class="topbar">
+        <div>
+          <h1 id="page-title">Seller Overview</h1>
+          <p id="page-subtitle">Manage your clothing inventory, ship orders, and track escrow payouts.</p>
+        </div>
+        <div class="toolbar">
+          <a href="#buyer-view" class="btn btn-secondary" onclick="alert('Switch to /buyer dashboard in Next.js')">
+            Switch to Buyer
+          </a>
+          <button class="btn btn-primary" id="open-modal-btn">+ New Listing</button>
+        </div>
+      </div>
+
+      <!-- TAB 1: OVERVIEW -->
+      <section class="tab-panel active" id="tab-overview">
+        <div class="kpi-grid">
+          <div class="card">
+            <div class="kpi-label">Available for Payout</div>
+            <div class="kpi-value">KES 18,450</div>
+            <div class="kpi-sub">Buyer delivery confirmed</div>
+          </div>
+          <div class="card">
+            <div class="kpi-label">Held in Escrow</div>
+            <div class="kpi-value">KES 6,200</div>
+            <div class="kpi-sub">Releases upon buyer confirmation</div>
+          </div>
+          <div class="card">
+            <div class="kpi-label">Active Listings</div>
+            <div class="kpi-value" id="kpi-active-listings">4</div>
+            <div class="kpi-sub">Across Tops, Bottoms &amp; Shoes</div>
+          </div>
+          <div class="card">
+            <div class="kpi-label">Orders to Ship</div>
+            <div class="kpi-value" id="kpi-pending-orders">2</div>
+            <div class="kpi-sub">Paid &amp; awaiting dispatch</div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="section-header">
+            <h2>Recent Fulfillment Activity</h2>
+            <button class="btn btn-secondary btn-sm" onclick="switchTab('orders')">View All Orders</button>
+          </div>
+          <p class="kpi-sub">
+            Tip: Always attach a courier tracking number when marking an order as <strong>Shipped</strong> so buyers can track delivery and release escrow smoothly.
+          </p>
+        </div>
+      </section>
+
+      <!-- TAB 2: LISTINGS -->
+      <section class="tab-panel" id="tab-listings">
+        <div class="section-header">
+          <h2>Clothing Inventory</h2>
+          <div class="toolbar">
+            <input type="search" class="input" id="listing-search" placeholder="Search title, size, brand..." />
+            <select class="select" id="condition-filter">
+              <option value="ALL">All Conditions</option>
+              <option value="NEW_WITH_TAGS">New with Tags</option>
+              <option value="GENTLY_USED">Gently Used</option>
+              <option value="VINTAGE">Vintage</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Garment</th>
+                <th>Category</th>
+                <th>Size</th>
+                <th>Condition</th>
+                <th>Stock</th>
+                <th>Price</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody id="listings-tbody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- TAB 3: ORDERS -->
+      <section class="tab-panel" id="tab-orders">
+        <div class="section-header">
+          <h2>Incoming Orders</h2>
+          <div class="toolbar">
+            <select class="select" id="order-status-filter">
+              <option value="ALL">All Order Statuses</option>
+              <option value="PAID_ESCROW">Paid (Escrow)</option>
+              <option value="SHIPPED">Shipped</option>
+              <option value="COMPLETED">Completed</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Order ID</th>
+                <th>Item</th>
+                <th>Buyer</th>
+                <th>Status</th>
+                <th>Tracking</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody id="orders-tbody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- TAB 4: PAYOUTS -->
+      <section class="tab-panel" id="tab-payouts">
+        <div class="section-header">
+          <h2>Escrow &amp; Payouts</h2>
+          <button class="btn btn-primary btn-sm" onclick="alert('Withdrawal request submitted for KES 18,450!')">
+            Withdraw Available Balance
+          </button>
+        </div>
+        <div class="kpi-grid">
+          <div class="card">
+            <div class="kpi-label">Payout Destination</div>
+            <div class="kpi-value" style="font-size: 1.15rem;">M-Pesa ·••• 4821</div>
+            <div class="kpi-sub">Instant settlement enabled</div>
+          </div>
+          <div class="card">
+            <div class="kpi-label">Platform Fee</div>
+            <div class="kpi-value">8%</div>
+            <div class="kpi-sub">Deducted automatically per completed item</div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- NEW LISTING MODAL -->
+  <div class="modal-backdrop" id="listing-modal" aria-hidden="true">
+    <div class="modal">
+      <div class="modal-header">
+        <h3>Add Clothing Listing</h3>
+        <button class="btn btn-secondary btn-sm" id="close-modal-btn">✕</button>
+      </div>
+      <form id="new-listing-form">
+        <div class="form-grid">
+          <div class="form-group full">
+            <label for="item-title">Garment Title</label>
+            <input class="input" id="item-title" required placeholder="e.g., Oversized Linen Shirt" />
+          </div>
+          <div class="form-group">
+            <label for="item-category">Category</label>
+            <select class="select" id="item-category">
+              <option value="TOPS">TOPS</option>
+              <option value="BOTTOMS">BOTTOMS</option>
+              <option value="DRESSES">DRESSES</option>
+              <option value="OUTERWEAR">OUTERWEAR</option>
+              <option value="SHOES">SHOES</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="item-size">Size</label>
+            <input class="input" id="item-size" required placeholder="S, M, L, 32, 42" />
+          </div>
+          <div class="form-group">
+            <label for="item-condition">Condition</label>
+            <select class="select" id="item-condition">
+              <option value="NEW_WITH_TAGS">NEW_WITH_TAGS</option>
+              <option value="GENTLY_USED">GENTLY_USED</option>
+              <option value="VINTAGE">VINTAGE</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="item-price">Price (KES)</label>
+            <input class="input" type="number" min="1" id="item-price" required placeholder="1500" />
+          </div>
+          <div class="form-group">
+            <label for="item-stock">Stock</label>
+            <input class="input" type="number" min="1" id="item-stock" value="1" required />
+          </div>
+          <div class="form-group">
+            <label for="item-brand">Brand</label>
+            <input class="input" id="item-brand" placeholder="e.g., Zara" />
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" id="cancel-modal-btn">Cancel</button>
+          <button type="submit" class="btn btn-primary">Publish Listing</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    const listingsData = [
+      { id: 1, title: "Vintage Denim Trucker Jacket", brand: "Levi's", category: "OUTERWEAR", size: "L", condition: "VINTAGE", stock: 1, price: 2800, active: true },
+      { id: 2, title: "Pleated Chino Trousers", brand: "Uniqlo", category: "BOTTOMS", size: "32", condition: "GENTLY_USED", stock: 2, price: 1650, active: true },
+      { id: 3, title: "Ribbed Knit Midi Dress", brand: "Mango", category: "DRESSES", size: "M", condition: "NEW_WITH_TAGS", stock: 3, price: 2400, active: true },
+      { id: 4, title: "Leather Chelsea Boots", brand: "Clarks", category: "SHOES", size: "42", condition: "GENTLY_USED", stock: 1, price: 3500, active: true }
+    ];
+
+    const ordersData = [
+      { id: "ORD-1042", item: "Pleated Chino Trousers (32)", buyer: "Amina K.", status: "PAID_ESCROW", tracking: "" },
+      { id: "ORD-1041", item: "Vintage Denim Trucker Jacket (L)", buyer: "Brian O.", status: "PAID_ESCROW", tracking: "" },
+      { id: "ORD-1038", item: "Ribbed Knit Midi Dress (M)", buyer: "Faith W.", status: "SHIPPED", tracking: "G4S-883920" }
+    ];
+
+    const tabMeta = {
+      overview: { title: "Seller Overview", subtitle: "Manage your clothing inventory, ship orders, and track escrow payouts." },
+      listings: { title: "Clothing Listings", subtitle: "Create, filter, and monitor stock across sizes and conditions." },
+      orders: { title: "Order Fulfillment", subtitle: "Dispatch paid escrow orders and add tracking details." },
+      payouts: { title: "Escrow & Payouts", subtitle: "Track released funds and withdraw earnings." }
+    };
+
+    function switchTab(tabName) {
+      document.querySelectorAll(".nav-btn").forEach((btn) => {
+        btn.classList.toggle("active", btn.dataset.tab === tabName);
+      });
+      document.querySelectorAll(".tab-panel").forEach((panel) => {
+        panel.classList.toggle("active", panel.id === `tab-${tabName}`);
+      });
+      if (tabMeta[tabName]) {
+        document.getElementById("page-title").textContent = tabMeta[tabName].title;
+        document.getElementById("page-subtitle").textContent = tabMeta[tabName].subtitle;
+      }
+    }
+
+    document.querySelectorAll(".nav-btn").forEach((btn) => {
+      btn.addEventListener("click", () => switchTab(btn.dataset.tab));
+    });
+
+    function conditionBadge(cond) {
+      if (cond === "NEW_WITH_TAGS") return `<span class="pill pill-green">New w/ Tags</span>`;
+      if (cond === "VINTAGE") return `<span class="pill pill-blue">Vintage</span>`;
+      return `<span class="pill pill-amber">Gently Used</span>`;
+    }
+
+    function statusBadge(status) {
+      if (status === "COMPLETED") return `<span class="pill pill-green">Completed</span>`;
+      if (status === "SHIPPED") return `<span class="pill pill-blue">Shipped</span>`;
+      return `<span class="pill pill-amber">Paid (Escrow)</span>`;
+    }
+
+    function renderListings() {
+      const query = document.getElementById("listing-search").value.toLowerCase().trim();
+      const condFilter = document.getElementById("condition-filter").value;
+      const tbody = document.getElementById("listings-tbody");
+
+      const filtered = listingsData.filter((item) => {
+        const matchesQuery =
+          !query ||
+          item.title.toLowerCase().includes(query) ||
+          item.size.toLowerCase().includes(query) ||
+          (item.brand && item.brand.toLowerCase().includes(query));
+        const matchesCond = condFilter === "ALL" || item.condition === condFilter;
+        return matchesQuery && matchesCond;
+      });
+
+      tbody.innerHTML = filtered
+        .map(
+          (item) => `
+          <tr>
+            <td>
+              <div class="item-cell">
+                <div class="item-thumb">${item.size}</div>
+                <div>
+                  <div style="font-weight: 600;">${item.title}</div>
+                  <div class="kpi-sub">${item.brand || "Unbranded"}</div>
+                </div>
+              </div>
+            </td>
+            <td>${item.category}</td>
+            <td><strong>${item.size}</strong></td>
+            <td>${conditionBadge(item.condition)}</td>
+            <td>${item.stock}</td>
+            <td><strong>KES ${Number(item.price).toLocaleString()}</strong></td>
+            <td><span class="pill pill-green">Active</span></td>
+          </tr>
+        `
+        )
+        .join("");
+
+      document.getElementById("listings-count").textContent = listingsData.length;
+      document.getElementById("kpi-active-listings").textContent = listingsData.length;
+    }
+
+    function markShipped(orderId) {
+      const tracking = prompt("Enter courier tracking number (optional):");
+      const order = ordersData.find((o) => o.id === orderId);
+      if (order) {
+        order.status = "SHIPPED";
+        if (tracking) order.tracking = tracking.trim();
+        renderOrders();
+      }
+    }
+
+    function renderOrders() {
+      const filter = document.getElementById("order-status-filter").value;
+      const tbody = document.getElementById("orders-tbody");
+      const rows = ordersData.filter((o) => filter === "ALL" || o.status === filter);
+
+      tbody.innerHTML = rows
+        .map(
+          (o) => `
+          <tr>
+            <td><strong>${o.id}</strong></td>
+            <td>${o.item}</td>
+            <td>${o.buyer}</td>
+            <td>${statusBadge(o.status)}</td>
+            <td>${o.tracking ? `<code>${o.tracking}</code>` : `<span class="kpi-sub">—</span>`}</td>
+            <td>
+              ${
+                o.status === "PAID_ESCROW"
+                  ? `<button class="btn btn-primary btn-sm" onclick="markShipped('${o.id}')">Mark Shipped</button>`
+                  : `<span class="kpi-sub">Updated</span>`
+              }
+            </td>
+          </tr>
+        `
+        )
+        .join("");
+
+      const pendingShip = ordersData.filter((o) => o.status === "PAID_ESCROW").length;
+      document.getElementById("orders-count").textContent = ordersData.length;
+      document.getElementById("kpi-pending-orders").textContent = pendingShip;
+    }
+
+    // Modal controls
+    const modal = document.getElementById("listing-modal");
+    document.getElementById("open-modal-btn").addEventListener("click", () => modal.classList.add("open"));
+    document.getElementById("close-modal-btn").addEventListener("click", () => modal.classList.remove("open"));
+    document.getElementById("cancel-modal-btn").addEventListener("click", () => modal.classList.remove("open"));
+
+    document.getElementById("new-listing-form").addEventListener("submit", (e) => {
+      e.preventDefault();
+      listingsData.unshift({
+        id: Date.now(),
+        title: document.getElementById("item-title").value.trim(),
+        category: document.getElementById("item-category").value,
+        size: document.getElementById("item-size").value.trim(),
+        condition: document.getElementById("item-condition").value,
+        price: Number(document.getElementById("item-price").value),
+        stock: Number(document.getElementById("item-stock").value),
+        brand: document.getElementById("item-brand").value.trim(),
+        active: true
+      });
+      e.target.reset();
+      modal.classList.remove("open");
+      switchTab("listings");
+      renderListings();
+    });
+
+    document.getElementById("listing-search").addEventListener("input", renderListings);
+    document.getElementById("condition-filter").addEventListener("change", renderListings);
+    document.getElementById("order-status-filter").addEventListener("change", renderOrders);
+
+    renderListings();
+    renderOrders();
+  </script>
+</body>
+</html>
