@@ -1,0 +1,279 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ==========================================
+// ENUMS
+// ==========================================
+
+enum UserRole {
+  BUYER
+  SELLER
+  BOTH
+  ADMIN
+}
+
+enum ClothingCondition {
+  NEW_WITH_TAGS
+  NEW_WITHOUT_TAGS
+  GENTLY_USED
+  VINTAGE
+  FLAWED
+}
+
+enum ClothingCategory {
+  TOPS
+  BOTTOMS
+  DRESSES
+  OUTERWEAR
+  SHOES
+  ACCESSORIES
+  ACTIVEWEAR
+  TRADITIONAL
+}
+
+enum OrderStatus {
+  PENDING_PAYMENT
+  PAID_ESCROW      // Buyer paid; funds held until delivery confirmation
+  SHIPPED
+  DELIVERED
+  COMPLETED        // Buyer confirmed delivery; funds released to Seller
+  CANCELLED
+  DISPUTED
+}
+
+enum PayoutStatus {
+  PENDING
+  AVAILABLE
+  WITHDRAWN
+}
+
+// ==========================================
+// USERS & PROFILES
+// ==========================================
+
+model User {
+  id            String    @id @default(cuid())
+  email         String    @unique
+  name          String?
+  phone         String?   // Useful for M-Pesa / SMS delivery updates
+  avatarUrl     String?
+  role          UserRole  @default(BUYER)
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  // Profiles & Settings
+  sellerProfile SellerProfile?
+  buyerProfile  BuyerProfile?
+  addresses     Address[]
+
+  // Marketplace Activity
+  products      Product[]      @relation("SellerProducts")
+  ordersPlaced  Order[]        @relation("BuyerOrders")
+  orderItems    OrderItem[]    @relation("SellerOrderItems")
+  wishlist      WishlistItem[]
+  reviewsGiven  Review[]       @relation("ReviewsGiven")
+  reviewsGot    Review[]       @relation("ReviewsReceived")
+  payouts       Payout[]
+
+  // Messaging
+  sentMessages     Message[] @relation("SentMessages")
+  receivedMessages Message[] @relation("ReceivedMessages")
+}
+
+model SellerProfile {
+  id               String   @id @default(cuid())
+  userId           String   @unique
+  user             User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  shopName         String   @unique
+  bio              String?
+  bannerUrl        String?
+  returnPolicy     String?
+  payoutPhone      String?  // M-Pesa number or mobile money
+  stripeAccountId  String?  // If using Stripe Connect
+  isVerified       Boolean  @default(false)
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+}
+
+model BuyerProfile {
+  id             String   @id @default(cuid())
+  userId         String   @unique
+  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  preferredTop   String?  // e.g., "M", "L"
+  preferredWaist String?  // e.g., "32"
+  preferredShoe  String?  // e.g., "42"
+  updatedAt      DateTime @updatedAt
+}
+
+model Address {
+  id         String   @id @default(cuid())
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  label      String   // e.g., "Home", "Office"
+  fullName   String
+  phone      String
+  street     String
+  city       String
+  county     String?
+  postalCode String?
+  isDefault  Boolean  @default(false)
+
+  orders     Order[]
+}
+
+// ==========================================
+// PRODUCTS & INVENTORY
+// ==========================================
+
+model Product {
+  id          String            @id @default(cuid())
+  sellerId    String
+  seller      User              @relation("SellerProducts", fields: [sellerId], references: [id], onDelete: Cascade)
+
+  title       String
+  description String
+  price       Decimal           @db.Decimal(10, 2)
+  brand       String?
+  category    ClothingCategory
+  size        String            // Flexible: "XS", "XL", "32x30", "42 EU"
+  condition   ClothingCondition
+  color       String?
+  material    String?
+  stock       Int               @default(1) // 1 for thrifted/unique items, >1 for boutique stock
+  isActive    Boolean           @default(true)
+  
+  createdAt   DateTime          @default(now())
+  updatedAt   DateTime          @updatedAt
+
+  images      ProductImage[]
+  orderItems  OrderItem[]
+  wishlisted  WishlistItem[]
+  reviews     Review[]
+
+  @@index([category, isActive])
+  @@index([sellerId])
+}
+
+model ProductImage {
+  id        String  @id @default(cuid())
+  productId String
+  product   Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+  
+  url       String
+  altText   String?
+  position  Int     @default(0) // 0 = main cover photo
+}
+
+model WishlistItem {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  productId String
+  product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@unique([userId, productId])
+}
+
+// ==========================================
+// ORDERS & ESCROW PAYOUTS
+// ==========================================
+
+model Order {
+  id              String      @id @default(cuid())
+  buyerId         String
+  buyer           User        @relation("BuyerOrders", fields: [buyerId], references: [id])
+  addressId       String
+  shippingAddress Address     @relation(fields: [addressId], references: [id])
+
+  totalAmount     Decimal     @db.Decimal(10, 2)
+  platformFee     Decimal     @db.Decimal(10, 2)
+  paymentRef      String?     @unique // M-Pesa Receipt or Stripe PaymentIntent ID
+  paymentMethod   String      // e.g., "MPESA", "CARD"
+  
+  createdAt       DateTime    @default(now())
+  updatedAt       DateTime    @updatedAt
+
+  items           OrderItem[]
+}
+
+// Splitting status at the OrderItem level lets a buyer checkout
+// items from 3 different sellers in one cart while each seller
+// ships and tracks their own piece independently.
+model OrderItem {
+  id             String      @id @default(cuid())
+  orderId        String
+  order          Order       @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  productId      String
+  product        Product     @relation(fields: [productId], references: [id])
+  sellerId       String
+  seller         User        @relation("SellerOrderItems", fields: [sellerId], references: [id])
+
+  quantity       Int         @default(1)
+  priceAtPurchase Decimal    @db.Decimal(10, 2)
+  status         OrderStatus @default(PENDING_PAYMENT)
+  trackingNumber String?
+  courierName    String?
+  shippedAt      DateTime?
+  deliveredAt    DateTime?
+
+  review         Review?
+  payout         Payout?
+}
+
+model Payout {
+  id          String       @id @default(cuid())
+  sellerId    String
+  seller      User         @relation(fields: [sellerId], references: [id])
+  orderItemId String       @unique
+  orderItem   OrderItem    @relation(fields: [orderItemId], references: [id])
+
+  amount      Decimal      @db.Decimal(10, 2) // Net amount after platform fee
+  status      PayoutStatus @default(PENDING)
+  releasedAt  DateTime?
+  createdAt   DateTime     @default(now())
+}
+
+// ==========================================
+// REVIEWS & MESSAGING
+// ==========================================
+
+model Review {
+  id          String    @id @default(cuid())
+  orderItemId String    @unique // Guarantees 1 verified review per purchased item
+  orderItem   OrderItem @relation(fields: [orderItemId], references: [id])
+  
+  productId   String
+  product     Product   @relation(fields: [productId], references: [id])
+  buyerId     String
+  buyer       User      @relation("ReviewsGiven", fields: [buyerId], references: [id])
+  sellerId    String
+  seller      User      @relation("ReviewsReceived", fields: [sellerId], references: [id])
+
+  rating      Int       // 1 to 5
+  comment     String?
+  photoUrl    String?   // Buyer fit-check photo
+  createdAt   DateTime  @default(now())
+}
+
+model Message {
+  id         String   @id @default(cuid())
+  senderId   String
+  sender     User     @relation("SentMessages", fields: [senderId], references: [id])
+  receiverId String
+  receiver   User     @relation("ReceivedMessages", fields: [receiverId], references: [id])
+  productId  String?  // Optional context if asking about a specific garment
+
+  content    String
+  isRead     Boolean  @default(false)
+  createdAt  DateTime @default(now())
+}
